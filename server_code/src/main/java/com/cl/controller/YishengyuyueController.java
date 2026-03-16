@@ -26,8 +26,11 @@ import com.cl.annotation.SysLog;
 
 import com.cl.entity.YishengyuyueEntity;
 import com.cl.entity.view.YishengyuyueView;
+import com.cl.entity.YishengEntity;
 
 import com.cl.service.YishengyuyueService;
+import com.cl.service.TongzhijiluService;
+import com.cl.service.YishengService;
 import com.cl.service.TokenService;
 import com.cl.utils.PageUtils;
 import com.cl.utils.R;
@@ -47,6 +50,12 @@ import com.cl.utils.CommonUtil;
 public class YishengyuyueController {
     @Autowired
     private YishengyuyueService yishengyuyueService;
+
+    @Autowired
+    private TongzhijiluService tongzhijiluService;
+
+    @Autowired
+    private YishengService yishengService;
 
 
 
@@ -190,6 +199,25 @@ public class YishengyuyueController {
             yishengyuyue.setSfsh(sfsh);
             yishengyuyue.setShhf(shhf);
             list.add(yishengyuyue);
+            
+            // 如果审核通过，创建通知记录
+            if("是".equals(sfsh)) {
+                // 获取医生信息
+                YishengEntity yisheng = yishengService.selectOne(
+                    new EntityWrapper<YishengEntity>().eq("yishengzhanghao", yishengyuyue.getYishengzhanghao())
+                );
+                String doctorName = yisheng != null ? yisheng.getYishengxingming() : yishengyuyue.getYishengzhanghao();
+                
+                // 创建通知记录（包含所有后续提醒）
+                tongzhijiluService.createAppointmentNotifications(
+                    yishengyuyue.getYuyuebianhao(),
+                    yishengyuyue.getYishengzhanghao(),
+                    yishengyuyue.getZhanghao(),
+                    yishengyuyue.getYuyueshijian(),
+                    doctorName,
+                    yishengyuyue.getShouji()
+                );
+            }
         }
         yishengyuyueService.updateBatchById(list);
         return R.ok();
